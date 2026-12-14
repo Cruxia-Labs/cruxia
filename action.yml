@@ -1,0 +1,115 @@
+name: "Cruxia 12-Gate GPU & PyTorch Differential Qualifier"
+description: "Verify PyTorch / CUDA / Triton / ROCm / Metal kernels against Cruxia's 12-check FP64 differential oracle and mint an offline .crux v2 receipt (zero telemetry)."
+author: "Cruxia-Labs"
+branding:
+  icon: "cpu"
+  color: "red"
+
+inputs:
+  target:
+    description: "Target Python factory `path/to/module.py:build_workload` (or leave blank when using `declarative-op`)."
+    required: false
+    default: ""
+  reference:
+    description: "Optional reference factory `path/to/ref.py:build_workload`."
+    required: false
+    default: ""
+  declarative-op:
+    description: "Optional pure declarative PyTorch expression (e.g. `F.silu(gate) * up`)."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version for runner setup."
+    required: false
+    default: "3.12"
+  comment-on-pr:
+    description: "Post a deterministic 12-Gate .crux v2 verification summary to the pull request."
+    required: false
+    default: "true"
+
+outputs:
+  receipt-path:
+    description: "Path to the signed CANON_VERSION=2 .crux.json verification receipt."
+    value: ${{ steps.qualify.outputs.receipt_path }}
+  verdict:
+    description: "PASS or FAIL verdict from the 12-check differential hardware oracle."
+    value: ${{ steps.qualify.outputs.verdict }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Pinned Cruxia Qualifier (Airgapped Zero-Telemetry Default)
+      shell: bash
+      env:
+        CRUXIA_NO_TELEMETRY: "1"
+      run: pip install "$GITHUB_ACTION_PATH"
+
+    - name: Run 12-Gate IEEE-754 FP64 Differential Qualification
+      id: qualify
+      shell: bash
+      env:
+        CRUXIA_NO_TELEMETRY: "1"
+        CRUXIA_TARGET: ${{ inputs.target }}
+        CRUXIA_REF: ${{ inputs.reference }}
+        CRUXIA_DECL: ${{ inputs.declarative-op }}
+      run: |
+        set +e
+        RECEIPT="$RUNNER_TEMP/cruxia-qualify.crux.json"
+        ARGS=("qualify" "--no-telemetry" "--out-receipt" "$RECEIPT")
+        if [ -n "$CRUXIA_DECL" ]; then
+          ARGS+=("--declarative-op" "$CRUXIA_DECL")
+        else
+          ARGS+=("$CRUXIA_TARGET")
+        fi
+        if [ -n "$CRUXIA_REF" ]; then
+          ARGS+=("--reference" "$CRUXIA_REF")
+        fi
+        cruxia "${ARGS[@]}" > "$RUNNER_TEMP/cruxia-qualify.log" 2>&1
+        RC=$?
+        cruxia verify-receipt "$RECEIPT" >> "$RUNNER_TEMP/cruxia-qualify.log" 2>&1 || true
+        VERDICT=$([ "$RC" -eq 0 ] && echo "PASS" || echo "FAIL")
+        echo "receipt_path=$RECEIPT" >> "$GITHUB_OUTPUT"
+        echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
+        echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
+        {
+          echo "### Cruxia 12-Gate Differential Hardware Receipt (\`$VERDICT\`)"
+          echo ""
+          echo "- **Airgap Policy:** \`CRUXIA_NO_TELEMETRY=1\` (zero code egress)"
+          echo "- **Offline Verifier:** \`cruxia verify-receipt cruxia-qualify.crux.json\` or [cruxfile.org](https://cruxfile.org/)"
+          echo '```text'
+          tail -n 40 "$RUNNER_TEMP/cruxia-qualify.log"
+          echo '```'
+        } | tee "$RUNNER_TEMP/cruxia-summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload Signed .crux v2 Hardware Receipt Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: cruxia-v2-hardware-receipt
+        path: ${{ runner.temp }}/cruxia-qualify.crux.json
+        if-no-files-found: ignore
+
+    - name: Comment on Pull Request
+      if: ${{ inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const body = fs.readFileSync(`${process.env.RUNNER_TEMP}/cruxia-summary.md`, 'utf8');
+          await github.rest.issues.createComment({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: context.issue.number,
+            body,
+          });
+
+    - name: Enforce 12-Gate Pass
+      if: ${{ steps.qualify.outputs.exit_code != '0' }}
+      shell: bash
+      run: |
+        echo "::error::Cruxia 12-Gate Differential Qualifier caught silent numerical drift, stride corruption, or canary overwrite."
+        exit 1

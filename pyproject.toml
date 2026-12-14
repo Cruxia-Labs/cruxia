@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cruxia"
+version = "0.1.1"
+description = "Cruxia — The Verified Multi-Silicon Compiler for PyTorch (12-check FP64 differential gate, Ed25519 receipts, airgapped CRUXIA_NO_TELEMETRY=1 default)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+  {name = "Mars Ausili", email = "mars@cruxia.ai"}
+]
+keywords = [
+  "pytorch",
+  "compiler",
+  "gpu",
+  "cuda",
+  "triton",
+  "rocm",
+  "mi300x",
+  "trainium",
+  "verification",
+  "fp64",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Compilers",
+]
+dependencies = [
+  "torch>=2.4.0",
+  "numpy>=1.24.0",
+]
+
+[project.urls]
+Homepage = "https://cruxia.ai/"
+Repository = "https://github.com/Cruxia-Labs/cruxia"
+Verification = "https://cruxia.ai/verify/"
+Visual = "https://cruxia.ai/visual/"
+Research = "https://cruxia.ai/research/"
+Documentation = "https://cruxia.ai/llms-full.txt"
+
+[project.scripts]
+cruxia = "cruxia.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
