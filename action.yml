@@ -1,5 +1,5 @@
 name: "Cruxia 12-Gate GPU & PyTorch Differential Qualifier"
-description: "Verify PyTorch / CUDA / Triton / ROCm / Metal kernels against Cruxia's 12-check FP64 differential oracle and mint an offline .crux v2 receipt (zero telemetry)."
+description: "Verify PyTorch, CUDA, Triton, ROCm, and Metal kernels via 12-check FP64 differential proofs and offline .crux v2 receipts."
 author: "Cruxia-Labs"
 branding:
   icon: "cpu"
