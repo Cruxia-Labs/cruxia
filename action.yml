@@ -29,7 +29,7 @@ inputs:
 
 outputs:
   receipt-path:
-    description: "Path to the signed CANON_VERSION=2 .crux.json verification receipt."
+    description: "Path to the signed .crux v2 verification receipt (.crux.json)."
     value: ${{ steps.qualify.outputs.receipt_path }}
   verdict:
     description: "PASS or FAIL verdict from the 12-check differential hardware oracle."

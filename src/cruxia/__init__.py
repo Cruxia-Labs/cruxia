@@ -3,8 +3,20 @@ from __future__ import annotations
 
 import os
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 os.environ.setdefault("CRUXIA_NO_TELEMETRY", "1")
+
+
+def enable_cuda_runtime() -> tuple[str, ...]:
+    """Load `cruxia-runtime` and register `backend='cruxia'`, `backend='cruxia_downcast'`, & `backend='cruxia_auto'`."""
+    try:
+        import cruxia_runtime as _rt
+    except ImportError as exc:
+        raise RuntimeError(
+            "Install the closed-core binary runtime (free on 1 GPU, CRUXIA_NO_TELEMETRY=1): "
+            "`pip install cruxia-runtime` or `pip install 'cruxia[runtime]'`."
+        ) from exc
+    return _rt.register_torch_compile_backends()
 
 from .accounting import (
     DEFAULT_BUCKET_CAPS_USD,
@@ -144,6 +156,7 @@ __all__ = [
     "discover_synthesis_models",
     "drain_modal_app_and_verify_zero_orphans",
     "emit_local_compiled_artifact",
+    "enable_cuda_runtime",
     "execute_automatic_fp64_reference",
     "finalize_and_sign_receipt",
     "format_receipt_json",

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cruxia"
-version = "0.1.1"
-description = "Cruxia — The Verified Multi-Silicon Compiler for PyTorch (12-check FP64 differential gate, Ed25519 receipts, airgapped CRUXIA_NO_TELEMETRY=1 default)"
+version = "0.1.2"
+description = "Verified Multi-Silicon 12-Gate PyTorch Qualifier & Runtime Loader (FP64 differential oracle, Ed25519 receipts, CRUXIA_NO_TELEMETRY=1)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
@@ -39,6 +39,11 @@ classifiers = [
 dependencies = [
   "torch>=2.4.0",
   "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+runtime = [
+  "cruxia-runtime>=0.1.2",
 ]
 
 [project.urls]

@@ -107,16 +107,16 @@ def _run_cli_captured(argv: list[str]) -> tuple[int, str, str]:
     return rc, out_buf.getvalue(), err_buf.getvalue()
 
 
-def test_version_0_1_1_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
-    assert cruxia.__version__ == "0.1.1"
+def test_version_0_1_2_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
+    assert cruxia.__version__ == "0.1.2"
     assert cruxia.CRUXIA_NO_TELEMETRY == "1"
     assert os.environ.get("CRUXIA_NO_TELEMETRY") == "1"
 
     rc_v, out_v, _ = _run_cli_captured(["--version"])
     assert rc_v == 0
-    assert "cruxia 0.1.1" in out_v
+    assert "cruxia 0.1.2" in out_v
 
-    for subcmd in ("qualify", "gate", "compile", "downcast", "compile-shader"):
+    for subcmd in ("qualify", "gate", "compile", "downcast", "arbitrage", "compile-shader"):
         rc_t, _, err_t = _run_cli_captured([subcmd, "--telemetry"])
         assert rc_t == 2
         assert "CRUXIA IP FIREWALL BLOCKED" in err_t
@@ -237,22 +237,35 @@ def test_zero_socket_and_dns_egress_across_all_cli_subcommands(tmp_path: Path, m
         assert rc_dc == 0, err_dc
         receipt_paths.append(rec_dc)
 
-        # (d) downcast fails closed cleanly in Apache-2.0 Ring-1 (patented runtime split)
-        rec_dw = tmp_path / "downcast.crux.json"
-        rc_dw, out_dw, err_dw = _run_cli_captured(
-            ["downcast", f"{mod_file}:build_fp64", "--out-receipt", str(rec_dw)]
-        )
-        assert rc_dw == 2
-        assert "CRUXIA RUNTIME REQUIRED" in err_dw
+        # (d) When cruxia_runtime is absent, downcast & compile-shader fail closed cleanly (`rc == 2`)
+        import sys as _sys
 
-        # (e) compile-shader fails closed cleanly in Apache-2.0 Ring-1
-        rec_sh = tmp_path / "shader.crux.json"
-        sh_dir = tmp_path / "shaders"
-        rc_sh, out_sh, err_sh = _run_cli_captured(
-            ["compile-shader", "airgapped_wafer_sdf", "--out-dir", str(sh_dir), "--out-receipt", str(rec_sh)]
-        )
-        assert rc_sh == 2
-        assert "CRUXIA RUNTIME REQUIRED" in err_sh
+        with monkeypatch.context() as mp:
+            mp.setitem(_sys.modules, "cruxia_runtime", None)
+            rec_dw = tmp_path / "downcast.crux.json"
+            rc_dw, out_dw, err_dw = _run_cli_captured(
+                ["downcast", f"{mod_file}:build_fp64", "--out-receipt", str(rec_dw)]
+            )
+            assert rc_dw == 2
+            assert "CRUXIA RUNTIME REQUIRED" in err_dw
+
+            rec_arb = tmp_path / "arbitrage.crux.json"
+            rc_arb, _, err_arb = _run_cli_captured(
+                ["arbitrage", f"{mod_file}:build_fp64", "--out-receipt", str(rec_arb)]
+            )
+            assert rc_arb == 2
+            assert "CRUXIA RUNTIME REQUIRED" in err_arb
+
+            rec_sh = tmp_path / "shader.crux.json"
+            sh_dir = tmp_path / "shaders"
+            rc_sh, out_sh, err_sh = _run_cli_captured(
+                ["compile-shader", "airgapped_wafer_sdf", "--out-dir", str(sh_dir), "--out-receipt", str(rec_sh)]
+            )
+            assert rc_sh == 2
+            assert "CRUXIA RUNTIME REQUIRED" in err_sh
+            rc_ls, out_ls, _ = _run_cli_captured(["license-status"])
+            assert rc_ls == 0
+            assert json.loads(out_ls)["tier"] == "OPEN_QUALIFIER_ONLY"
 
         # (f) verify-receipt on every emitted receipt offline
         for rp in receipt_paths:

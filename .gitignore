@@ -1,8 +1,7 @@
-__pycache__/
-*.py[cod]
-*.egg-info/
-dist/
 build/
+dist/
+*.egg-info/
+__pycache__/
 .pytest_cache/
 .cruxia_cache/
-.DS_Store
+
