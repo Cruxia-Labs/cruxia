@@ -1,39 +1,37 @@
-# Cruxia — Verified Multi-Silicon 12-Gate PyTorch Qualifier
-
-**Catch silent GPU numerical drift, non-contiguous stride overwrites, and autograd corruptions before they ruin a training run — and stamp every verified kernel with an offline Ed25519 `.crux` v2 receipt.**
+# Cruxia
 
 [![PyPI](https://img.shields.io/badge/PyPI-cruxia_0.1.1-EB0F10?style=flat-square)](https://pypi.org/project/cruxia/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-111111?style=flat-square)](LICENSE)
-[![Telemetry: Zero](https://img.shields.io/badge/Telemetry-CRUXIA__NO__TELEMETRY%3D1-111111?style=flat-square)](#airgapped-default--permanent-ip-firewall)
+[![Telemetry: Off](https://img.shields.io/badge/Telemetry-Off_by_Default-111111?style=flat-square)](#privacy-and-network-behavior)
 [![Action: GitHub CI](https://img.shields.io/badge/CI-GitHub_Action-111111?style=flat-square)](action.yml)
 
-`cruxia` extracts `TorchDynamo` / `torch.fx` forward+backward subgraphs from arbitrary `torch.nn.Module` workloads, checks every candidate against an automatic `TorchDispatchMode` IEEE-754 `FP64` differential oracle across **12 universal stride, canary-buffer, autograd, and boundary gates**, and signs fragment-level `.crux` (`CANON_VERSION = 2`) receipts stamping any unverified fallback `UNVERIFIED_EAGER`.
+`cruxia` tests PyTorch GPU kernels against a double-precision (`FP64`) reference across 12 failure modes that standard `torch.allclose` unit tests miss: non-contiguous 1D–5D strided views, adjacent buffer overwrites, backward autograd detachment, and boundary `NaN`/`Inf` inputs.
 
----
+It extracts forward and backward subgraphs from `torch.nn.Module` workloads via `TorchDynamo` / `torch.fx` and writes an offline-verifiable Ed25519 receipt (`.crux.json`). Any eager fallback is marked `UNVERIFIED_EAGER` in the receipt rather than silently passing.
 
-## 30-Second Quickstart (`CRUXIA_NO_TELEMETRY=1` Default)
+## Quickstart
 
 ```bash
 pip install cruxia
 
-# 1. Pure declarative tensor operator AST qualification (zero imports / zero I/O)
+# 1. Check a single tensor expression (no imports or file I/O needed)
 cruxia qualify --declarative-op "F.silu(gate) * up" --out-receipt decl.crux.json
 
-# 2. Differential qualification of a candidate kernel against a reference (alias: `cruxia gate`)
+# 2. Diff a candidate kernel against a reference implementation
 cruxia qualify path/to/candidate.py:build_workload \
   --reference path/to/reference.py:build_workload \
   --out-receipt qualify.crux.json
 
-# 3. Local 12-gate verified compilation + Ed25519-signed `.crux` v2 receipt
+# 3. Wrap a local module behind the 12-check gate and emit a signed receipt
 cruxia compile path/to/module.py:build_workload \
   --out-dir ./.cruxia_cache \
   --out-receipt compile.crux.json
 
-# 4. Offline Ed25519 + canonical SHA-256 receipt verification (0 network calls)
+# 4. Verify a receipt offline
 cruxia verify-receipt compile.crux.json
 ```
 
-### Add to GitHub Actions (5 Lines)
+### GitHub Actions
 
 ```yaml
 - uses: Cruxia-Labs/cruxia@v1
@@ -42,31 +40,28 @@ cruxia verify-receipt compile.crux.json
     reference: path/to/reference.py:build_workload
 ```
 
----
+## What the 12 checks cover and what we found
 
-## Supported Silicon Contracts & Verified Benchmarks
-
-| Contract / Benchmark | Verified Standing (Exact Denominators) |
+| Scope | Measured Result |
 | :--- | :--- |
-| **`--silicon` Contracts** | `nvidia_sm100_blackwell` (`B200`), `nvidia_sm90_hopper` (`H100`/`H200`), `nvidia_sm89_ada` (`L40S`), `nvidia_sm80_ampere` (`A100`), `amd_gfx942_mi300x` (`MI300X`, `fp8_e4m3fnuz`), `aws_trn1_trn2_neuron` (`Trainium`, Host-CPU `FP64` Bridge). Receipts always stamp `executed_device` honestly separate from `target_silicon_contract`. |
-| **5-Chip Verified Kernel Matrix** | **`408 / 408` (`100%`)** `12 / 12`-verified units: `360 / 360` across `NVIDIA B200`/`H100`/`A100`/`L40S` (`1.65×` Cold-L2 geomean vs. `torch.compile`, `3.43×` vs. native PyTorch) + `48 / 48` on `AMD MI300X` (`2.43×` Cold-L2 geomean, `48W / 0L`). |
-| **Blind OSS Forensics Audit** | **`59` live repository defects** uncovered across `15 / 16` audited AI stacks (+ `1` PyTorch/cuDNN observation, **`0 / 28` distinct control false alarms**; `apple/ml-cross-entropy` verified `100%` clean) + **`9` 3D-engine `HEAD` bugs** across `gsplat`, `Blender Cycles`, and `Mitsuba 3` (`0 / 24` false alarms). |
-| **Offline `< 12 ms` Browser Verifier** | Drop any signed `.crux.json` receipt into [cruxia.ai/verify/](https://cruxia.ai/verify/) or [cruxfile.org/](https://cruxfile.org/) with Wi-Fi disabled. |
+| **Supported `--silicon` targets** | `nvidia_sm100_blackwell` (`B200`), `nvidia_sm90_hopper` (`H100`/`H200`), `nvidia_sm89_ada` (`L40S`), `nvidia_sm80_ampere` (`A100`), `amd_gfx942_mi300x` (`MI300X`), and `aws_trn1_trn2_neuron` (`Trainium` host-CPU `FP64` bridge). Receipts record `executed_device` separately from `target_silicon_contract`. |
+| **Open-source GPU audit** | Pointed at 16 open-source AI repositories on an `H100`, the 12-check gate uncovered 59 repository defects across 15 of 16 projects (plus 1 PyTorch/cuDNN 4D backward-stride bug) with 0 false alarms across 28 clean control probes. `apple/ml-cross-entropy` passed all 12 checks with 0 defects. |
+| **3D / rendering kernels** | Uncovered 9 `HEAD` defects across `gsplat`, `Blender Cycles`, and `Mitsuba 3` (0 false alarms across 24 control checks). |
+| **5-chip compiled matrix** | 408 of 408 benchmarked ops passed all 12 checks: 360 of 360 across NVIDIA `B200`, `H100`, `A100`, and `L40S` (`1.65×` Cold-L2 geomean vs. `torch.compile`) and 48 of 48 on AMD `MI300X` (`2.43×` Cold-L2 geomean). |
+
+Receipts verify offline via `cruxia verify-receipt` or in a browser with Wi-Fi disabled at [cruxia.ai/verify/](https://cruxia.ai/verify/) and [cruxfile.org](https://cruxfile.org/).
+
+## What is in this package vs. `cruxia-runtime`
+
+- **In this repository (`Apache-2.0`):** `cruxia qualify` for 12-check `FP64` differential testing, the declarative AST checker, `cruxia verify-receipt` for offline Ed25519 receipt verification, and `cruxia compile` for local `torch.fx` wrapping.
+- **Separate prebuilt runtime (`cruxia-runtime`):** Multi-GPU kernel synthesis via `--cloud-synthesize` and the `downcast` / `compile-shader` passes are not included in this source package. Those subcommands exit with a clear message here and ship separately for commercial evaluation or VPC deployment (`mars@cruxia.ai`).
+
+## Privacy and network behavior
+
+`cruxia` makes zero outbound network calls by default (`CRUXIA_NO_TELEMETRY=1`, verified under macOS `sandbox-exec` socket denial). Local workloads stay on your machine.
 
 ---
 
-## Scope Fence: Open Qualifier vs. Closed-Core Synthesis Runtime
+Related tools in [Cruxia-Labs](https://github.com/Cruxia-Labs): [`onesesh`](https://github.com/Cruxia-Labs/onesesh) · [`er1-spec`](https://github.com/Cruxia-Labs/er1-spec) · [`sagrada-linter`](https://github.com/Cruxia-Labs/sagrada-linter) · [`sagrada-distill`](https://github.com/Cruxia-Labs/sagrada-distill) · [`sagrada-mcp`](https://github.com/Cruxia-Labs/sagrada-mcp) · [`campanile`](https://github.com/Cruxia-Labs/campanile) · [`buto`](https://github.com/Cruxia-Labs/buto)
 
-- **Included Here (`Apache-2.0`):** Full 12-Gate `FP64` differential oracle (`cruxia qualify` / `gate`), declarative AST validator, honest hardware-provenance stamper, Ed25519 `.crux` v2 signer/verifier (`verify-receipt`), and local zero-egress FX wrapper (`cruxia compile`).
-- **Distributed Separately (`cruxia-runtime` / Enterprise VPC):** Multi-GPU cluster synthesis (`--cloud-synthesize`) and patented precision-lowering / Zero-LUT shader passes (`downcast`, `compile-shader`) fail closed here and ship separately under `CRUXIA-BINARY-RUNTIME-1.0` / `CRUXIA-SOURCE-EVAL-1.0` (`mars@cruxia.ai`).
-
-## Airgapped Default & Permanent IP Firewall
-
-- **Zero Egress by Default (`CRUXIA_NO_TELEMETRY=1`):** Verified under OS-level `sandbox-exec` network denial (`0` outbound sockets across `qualify` and `compile`).
-- **Zero Customer or Trial Code Ever Trains Our Weights:** Trajectory archival is hard-blocked in code for `customer_vpc` and external trials even if opt-in is passed.
-
----
-
-**Cruxia-Labs Ecosystem:** [`onesesh`](https://github.com/Cruxia-Labs/onesesh) · [`collexiv-capsules`](https://github.com/Cruxia-Labs/collexiv-capsules) · [`er1-spec`](https://github.com/Cruxia-Labs/er1-spec) · [`sagrada-linter`](https://github.com/Cruxia-Labs/sagrada-linter) · [`sagrada-distill`](https://github.com/Cruxia-Labs/sagrada-distill) · [`sagrada-mcp`](https://github.com/Cruxia-Labs/sagrada-mcp) · [`campanile`](https://github.com/Cruxia-Labs/campanile) · [`buto`](https://github.com/Cruxia-Labs/buto)
-
-Licensed under **Apache-2.0** · Contact: `mars@cruxia.ai`
+Apache-2.0 · `mars@cruxia.ai`
