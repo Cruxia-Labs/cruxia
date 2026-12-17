@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import os
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 os.environ.setdefault("CRUXIA_NO_TELEMETRY", "1")
 
 
-def enable_cuda_runtime() -> tuple[str, ...]:
-    """Load `cruxia-runtime` and register `backend='cruxia'`, `backend='cruxia_downcast'`, & `backend='cruxia_auto'`."""
+def enable_cuda_runtime() -> tuple[str, str]:
+    """Load `cruxia-runtime` and register `torch.compile(..., backend='cruxia')` & `backend='cruxia_downcast'`."""
     try:
         import cruxia_runtime as _rt
     except ImportError as exc:

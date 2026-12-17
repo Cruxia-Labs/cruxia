@@ -1,4 +1,4 @@
-"""Unified `cruxia` CLI (`qualify`, `gate`, `compile`, `downcast`, `arbitrage`, `compile-shader`, `verify-receipt`).
+"""Unified `cruxia` CLI (`qualify`, `gate`, `compile`, `downcast`, `compile-shader`, `verify-receipt`).
 
 Enforces `CRUXIA_NO_TELEMETRY=1` (`--no-telemetry` immutable airgapped default), T3 Day-0 IP Firewall
 (`Zero Customer or Trial Code Ever Trains Our Weights`), honest physical hardware provenance, and
@@ -153,26 +153,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_downcast.add_argument("--max-rel-err", type=float, default=1.5e-4, help="Hard relative error ceiling vs FP64")
     p_downcast.add_argument("--max-abs-err", type=float, default=1.5e-4, help="Hard absolute error ceiling vs FP64")
 
-    p_arb = sub.add_parser(
-        "arbitrage",
-        help="Fail-closed FP64 -> Certified Pure-FP32 cost-arbitrage router & fleet savings auditor (.crux v2 receipt)",
-    )
-    _add_qualify_compile_flags(p_arb, allow_declarative=False)
-    p_arb.add_argument(
-        "--gpu-hours",
-        type=float,
-        default=1000.0,
-        help="Projected fleet GPU-hours for H100 ($6.50/hr) -> L40S ($1.15/hr) savings calculation (default: 1000)",
-    )
-    p_arb.add_argument("--max-rel-err", type=float, default=1.0e-4, help="Hard relative error ceiling vs FP64 (default: 1e-4)")
-    p_arb.add_argument("--max-abs-err", type=float, default=1.0e-4, help="Hard absolute error ceiling vs FP64 (default: 1e-4)")
-    p_arb.add_argument(
-        "--require-fp32",
-        action="store_true",
-        default=False,
-        help="Return exit code 3 if the workload fails closed to FAIL_CLOSED_NATIVE_FP64",
-    )
-
     p_shader = sub.add_parser(
         "compile-shader",
         help="Run 13th Hardware Gate (Static VGPR, Dormant-Branch Fission, 0-LUT White-Furnace FP64) & emit WGSL/HLSL/MSL/GLSL",
@@ -199,6 +179,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p_rcv.add_argument("--out-receipt", default=None, help="Output path for signed 5-pillar .crux v2 suite JSON receipt")
     _add_firewall_flags(p_rcv)
+
+    p_arb = sub.add_parser(
+        "arbitrage-bench",
+        help="Execute 6 pure-FP32 differential laws & production workloads (77 GHz Radar+EKF, 10,000 km 3DGS, Stiff PDE) vs FP64",
+    )
+    p_arb.add_argument("--batch-scale", type=int, default=1, help="Batch multiplier for workload scaling (default: 1)")
+    p_arb.add_argument("--out-receipt", default=None, help="Output path for signed .crux v2 arbitrage receipt")
+    _add_firewall_flags(p_arb)
 
     p_verify = sub.add_parser(
         "verify-receipt",
@@ -305,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"[CRUXIA ENTERPRISE SYNTHESIS REQUIRED] {err}\n")
         return 2
 
-    if args.command in ("compile-shader", "reactor-robotics-cv", "downcast", "arbitrage"):
+    if args.command in ("compile-shader", "reactor-robotics-cv", "arbitrage-bench", "downcast"):
         try:
             import cruxia_runtime as _rt
         except ImportError:
@@ -344,6 +332,15 @@ def main(argv: list[str] | None = None) -> int:
                 return 4
             _emit_immutable_signed_receipt(suite, args.out_receipt)
             return 0 if suite["all_pillars_certified"] else 3
+
+        if args.command == "arbitrage-bench":
+            try:
+                suite = _rt.execute_production_arbitrage_suite(batch_scale=int(args.batch_scale))
+            except _rt.CruxiaFleetLicenseRequiredError as exc:
+                sys.stderr.write(f"[CRUXIA FLEET LICENSE REQUIRED] {exc}\n")
+                return 4
+            _emit_immutable_signed_receipt(suite, args.out_receipt)
+            return 0 if suite["all_workloads_certified"] else 3
 
     decl_expr = getattr(args, "declarative_op", None)
     if decl_expr is not None and args.target is not None:
@@ -389,26 +386,6 @@ def main(argv: list[str] | None = None) -> int:
         receipt = res["receipt"]
         _emit_immutable_signed_receipt(receipt, args.out_receipt)
         return 0 if receipt["certified"] else 3
-
-    if args.command == "arbitrage":
-        try:
-            res = _rt.arbitrage_audit(
-                module,
-                tuple(example_args),
-                silicon_target=args.silicon or "nvidia_sm89_ada",
-                gpu_hours=float(args.gpu_hours),
-                max_rel_err=float(args.max_rel_err),
-                max_abs_err=float(args.max_abs_err),
-                telemetry_enabled=telemetry_enabled,
-            )
-        except _rt.CruxiaFleetLicenseRequiredError as exc:
-            sys.stderr.write(f"[CRUXIA FLEET LICENSE REQUIRED] {exc}\n")
-            return 4
-        receipt = res["receipt"]
-        _emit_immutable_signed_receipt(receipt, args.out_receipt)
-        if getattr(args, "require_fp32", False) and receipt.get("verdict") != "CERTIFIED_PURE_FP32":
-            return 3
-        return 0
 
     ref_module: Any = None
     ref_spec = getattr(args, "reference", None)

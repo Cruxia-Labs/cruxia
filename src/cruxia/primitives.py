@@ -53,19 +53,17 @@ def online_softcap_cross_entropy_2pass(
 
 
 def online_logsumexp_2pass(x: torch.Tensor, *, silicon_id: str = "") -> torch.Tensor:
-    """Numerically stable `FP32+`-accumulated `LogSumExp` over the trailing dimension."""
-    if HAS_CRUXIA_RUNTIME and isinstance(x, torch.Tensor) and x.is_cuda:
+    """Numerically stable `FP32`-accumulated `LogSumExp` over the trailing dimension."""
+    if HAS_CRUXIA_RUNTIME and x.is_cuda:
         return _rt_primitives.online_logsumexp_2pass(x, silicon_id=silicon_id)
-    acc = x if (isinstance(x, torch.Tensor) and x.dtype == torch.float64) else x.float()
-    return torch.logsumexp(acc, dim=-1).to(x.dtype)
+    return torch.logsumexp(x.float(), dim=-1).to(x.dtype)
 
 
 def online_softmax_2pass(x: torch.Tensor, *, silicon_id: str = "") -> torch.Tensor:
-    """Numerically stable `FP32+`-accumulated `Softmax` over the trailing dimension."""
-    if HAS_CRUXIA_RUNTIME and isinstance(x, torch.Tensor) and x.is_cuda:
+    """Numerically stable `FP32`-accumulated `Softmax` over the trailing dimension."""
+    if HAS_CRUXIA_RUNTIME and x.is_cuda:
         return _rt_primitives.online_softmax_2pass(x, silicon_id=silicon_id)
-    acc = x if (isinstance(x, torch.Tensor) and x.dtype == torch.float64) else x.float()
-    return torch.softmax(acc, dim=-1).to(x.dtype)
+    return torch.softmax(x.float(), dim=-1).to(x.dtype)
 
 
 def tiled_rmsnorm_2pass(
