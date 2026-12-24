@@ -107,16 +107,16 @@ def _run_cli_captured(argv: list[str]) -> tuple[int, str, str]:
     return rc, out_buf.getvalue(), err_buf.getvalue()
 
 
-def test_version_0_1_3_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
-    assert cruxia.__version__ == "0.1.3"
+def test_version_0_2_0_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
+    assert cruxia.__version__ == "0.2.0"
     assert cruxia.CRUXIA_NO_TELEMETRY == "1"
     assert os.environ.get("CRUXIA_NO_TELEMETRY") == "1"
 
     rc_v, out_v, _ = _run_cli_captured(["--version"])
     assert rc_v == 0
-    assert "cruxia 0.1.3" in out_v
+    assert "cruxia 0.2.0" in out_v
 
-    for subcmd in ("qualify", "gate", "compile", "downcast", "compile-shader", "arbitrage-bench"):
+    for subcmd in ("qualify", "gate", "compile", "downcast", "compile-shader", "arbitrage-bench", "subbyte-bench"):
         rc_t, _, err_t = _run_cli_captured([subcmd, "--telemetry"])
         assert rc_t == 2
         assert "CRUXIA IP FIREWALL BLOCKED" in err_t

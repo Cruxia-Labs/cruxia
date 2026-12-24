@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-__version__ = "0.1.3"
+__version__ = "0.2.0"
 os.environ.setdefault("CRUXIA_NO_TELEMETRY", "1")
 
 

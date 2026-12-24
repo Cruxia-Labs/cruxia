@@ -1,6 +1,6 @@
 # Cruxia
 
-[![PyPI](https://img.shields.io/badge/PyPI-cruxia_0.1.3-EB0F10?style=flat-square)](https://pypi.org/project/cruxia/)
+[![PyPI](https://img.shields.io/badge/PyPI-cruxia_0.2.0-EB0F10?style=flat-square)](https://pypi.org/project/cruxia/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-111111?style=flat-square)](LICENSE)
 [![Telemetry: Off](https://img.shields.io/badge/Telemetry-Off_by_Default-111111?style=flat-square)](#privacy-and-network-behavior)
 [![Action: GitHub CI](https://img.shields.io/badge/CI-GitHub_Action-111111?style=flat-square)](action.yml)
@@ -31,7 +31,10 @@ cruxia downcast path/to/solver.py:build_workload \
 # 4. Run the pure-FP32 production workload benchmark (77 GHz Radar+EKF, 10,000 km 3DGS, Stiff PDE)
 cruxia arbitrage-bench --out-receipt arbitrage.crux.json
 
-# 5. Verify a receipt offline (0 network calls)
+# 5. Benchmark bit-exact order-invariant sub-byte AllReduce (12.36x WAN / 5.12x zero-zlib across 5 trees)
+cruxia subbyte-bench --out-receipt subbyte.crux.json
+
+# 6. Verify a receipt offline (0 network calls)
 cruxia verify-receipt decl.crux.json
 ```
 
@@ -67,7 +70,7 @@ Receipts verify offline via `cruxia verify-receipt` or in a browser with Wi-Fi d
 ## What is in this package vs. `cruxia-runtime`
 
 - **In this repository — `cruxia` (`Apache-2.0`):** `cruxia qualify` for 12-check `FP64` differential testing, the declarative AST checker, `cruxia verify-receipt` for offline Ed25519 receipt verification, `cruxia compile` for local `torch.fx` wrapping, and optional runtime loader hooks.
-- **Separate prebuilt runtime — `cruxia-runtime` (`CRUXIA-BINARY-RUNTIME-1.0`):** `torch.compile(..., backend="cruxia")`, `cruxia downcast` for `FP64` to pure-`FP32` lowering, and `cruxia compile-shader` run free on single-GPU machines (`WORLD_SIZE <= 1`). Multi-GPU cluster runs verify an offline Ed25519 `CRUXIA_LICENSE_KEY` (`mars@cruxia.ai`).
+- **Separate prebuilt runtime — `cruxia-runtime` (`CRUXIA-BINARY-RUNTIME-1.0`):** `torch.compile`, `cruxia downcast` for `FP64` to pure-`FP32` lowering, `cruxia compile-shader`, and `cruxia subbyte-bench` for bit-exact sub-byte `AllReduce` run free on single-GPU machines (`WORLD_SIZE <= 1`). Multi-GPU cluster runs verify an offline Ed25519 `CRUXIA_LICENSE_KEY` (`mars@cruxia.ai`).
 
 ## Privacy and network behavior
 

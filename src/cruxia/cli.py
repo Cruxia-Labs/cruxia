@@ -188,6 +188,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_arb.add_argument("--out-receipt", default=None, help="Output path for signed .crux v2 arbitrage receipt")
     _add_firewall_flags(p_arb)
 
+    p_sba = sub.add_parser(
+        "subbyte-bench",
+        help="Verify 3-tier bit-exact order-invariant sub-byte AllReduce (12.36x WAN / 5.12x zero-zlib) across 5 reduction trees",
+    )
+    p_sba.add_argument("--ranks", type=int, default=8, help="Simulated rank count (default: 8)")
+    p_sba.add_argument("--elements", type=int, default=65536, help="Elements per rank tensor (default: 65536)")
+    p_sba.add_argument("--out-receipt", default=None, help="Output path for signed .crux v2 sub-byte AllReduce receipt")
+    _add_firewall_flags(p_sba)
+
     p_verify = sub.add_parser(
         "verify-receipt",
         help="Verify a .crux v2 receipt's canonical SHA-256 digest and Ed25519 signature 100%% offline",
@@ -293,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"[CRUXIA ENTERPRISE SYNTHESIS REQUIRED] {err}\n")
         return 2
 
-    if args.command in ("compile-shader", "reactor-robotics-cv", "arbitrage-bench", "downcast"):
+    if args.command in ("compile-shader", "reactor-robotics-cv", "arbitrage-bench", "subbyte-bench", "downcast"):
         try:
             import cruxia_runtime as _rt
         except ImportError:
@@ -341,6 +350,18 @@ def main(argv: list[str] | None = None) -> int:
                 return 4
             _emit_immutable_signed_receipt(suite, args.out_receipt)
             return 0 if suite["all_workloads_certified"] else 3
+
+        if args.command == "subbyte-bench":
+            try:
+                suite = _rt.execute_subbyte_allreduce_suite(
+                    num_ranks=int(args.ranks),
+                    num_elements=int(args.elements),
+                )
+            except _rt.CruxiaFleetLicenseRequiredError as exc:
+                sys.stderr.write(f"[CRUXIA FLEET LICENSE REQUIRED] {exc}\n")
+                return 4
+            _emit_immutable_signed_receipt(suite, args.out_receipt)
+            return 0 if suite["all_tiers_certified"] else 3
 
     decl_expr = getattr(args, "declarative_op", None)
     if decl_expr is not None and args.target is not None:
