@@ -33,6 +33,7 @@ cruxia arbitrage-bench --out-receipt arbitrage.crux.json
 
 # 5. Benchmark bit-exact order-invariant sub-byte AllReduce (12.36x WAN / 5.12x zero-zlib across 5 trees)
 cruxia subbyte-bench --out-receipt subbyte.crux.json
+python3 examples/repro_8rank_subbyte_allreduce_invariance.py
 
 # 6. Verify a receipt offline (0 network calls)
 cruxia verify-receipt decl.crux.json
