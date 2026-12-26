@@ -107,14 +107,14 @@ def _run_cli_captured(argv: list[str]) -> tuple[int, str, str]:
     return rc, out_buf.getvalue(), err_buf.getvalue()
 
 
-def test_version_0_2_1_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
-    assert cruxia.__version__ == "0.2.1"
+def test_version_0_2_2_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
+    assert cruxia.__version__ == "0.2.2"
     assert cruxia.CRUXIA_NO_TELEMETRY == "1"
     assert os.environ.get("CRUXIA_NO_TELEMETRY") == "1"
 
     rc_v, out_v, _ = _run_cli_captured(["--version"])
     assert rc_v == 0
-    assert "cruxia 0.2.1" in out_v
+    assert "cruxia 0.2.2" in out_v
 
     for subcmd in ("qualify", "gate", "compile", "downcast", "compile-shader", "arbitrage-bench", "subbyte-bench"):
         rc_t, _, err_t = _run_cli_captured([subcmd, "--telemetry"])
@@ -493,6 +493,8 @@ def test_offline_ease_tiers_and_token_activation_zero_egress(tmp_path: Path, mon
     rc_t, out_t, err_t = _run_cli_captured(["tiers"])
     assert rc_t == 0, err_t
     assert "Level 0" in out_t and "Level 2" in out_t and "CRUXIA_NO_TELEMETRY=1" in out_t
+    for bad_tok in ("$24,500", "$9,500", "$4,900", "5%"):
+        assert bad_tok not in out_t
 
     rc_tj, out_tj, err_tj = _run_cli_captured(["tiers", "--json", "--ease", "1"])
     assert rc_tj == 0, err_tj

@@ -309,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
             import cruxia_runtime as _rt
         except ImportError:
             doc = {
-                "install_hint": 'pip install "cruxia[runtime]==0.2.1"',
+                "install_hint": 'pip install "cruxia[runtime]"',
                 "ok": True,
                 "pricing_url": PRICING_URL,
                 "runtime_installed": False,

@@ -1,6 +1,6 @@
 # Cruxia
 
-[![PyPI](https://img.shields.io/badge/PyPI-cruxia_0.2.1-EB0F10?style=flat-square)](https://pypi.org/project/cruxia/)
+[![PyPI](https://img.shields.io/badge/PyPI-cruxia_0.2.2-EB0F10?style=flat-square)](https://pypi.org/project/cruxia/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-111111?style=flat-square)](LICENSE)
 [![Telemetry: Off](https://img.shields.io/badge/Telemetry-Off_by_Default-111111?style=flat-square)](#privacy-and-network-behavior)
 [![Action: GitHub CI](https://img.shields.io/badge/CI-GitHub_Action-111111?style=flat-square)](action.yml)
@@ -13,7 +13,7 @@ Forward and backward subgraphs are extracted from `torch.nn.Module` workloads vi
 
 ```bash
 # Install the Apache-2.0 12-check qualifier + optional prebuilt runtime (free on 1 GPU):
-pip install "cruxia[runtime]==0.2.1"
+pip install "cruxia[runtime]"
 
 # 1. Check a single tensor expression (no imports or file I/O needed)
 cruxia qualify --declarative-op "F.silu(gate) * up" --out-receipt decl.crux.json
@@ -61,14 +61,14 @@ l40s_solver = torch.compile(fp64_solver, backend="cruxia_downcast")
 
 ## Four ways to run (by integration effort)
 
-All fixed-term multi-GPU passes validate 100% offline with zero network sockets, credit 100% toward Annual Fleet licenses within 90 days, and include a 30-day `< 1e-4` numerical-parity refund guarantee.
+All fixed-term multi-GPU passes validate 100% offline with zero network sockets, credit 100% toward larger passes within 90 days, and include a 30-day `< 1e-4` numerical-parity refund guarantee.
 
-| Ease Level | Effort | Scope & Fixed-Term COTS Price | Self-Serve Path |
+| Ease Level | Effort | Scope & Fixed-Term Price | Path |
 | :--- | :--- | :--- | :--- |
-| **01 · 45s Free Local** | `0` login, `0` key | `1 GPU` forever (`$0`) · `.edu` `16-GPU` 90d key (`$0`) | [cruxia.ai/pricing/?ease=0](https://cruxia.ai/pricing/?ease=0) |
-| **02 · 60s Offline Key** | `1` token, `0` sockets | `8 GPUs` (`$49` / 14d or `$195` / 90d) · `32 GPUs` (`$950` / 90d) | [cruxia.ai/pricing/?ease=1](https://cruxia.ai/pricing/?ease=1) |
-| **03 · 0-Code 24h Proof** | `0` repo changes | `$250` synthetic kernel receipt · `5%` Month-1 savings · `$295` 3D/Metal pack | [cruxia.ai/pricing/?ease=2](https://cruxia.ai/pricing/?ease=2) |
-| **04 · Fleet & Airgap VPC** | K8s Secret + SBOM | `$495` Cloud `128-GPU` cert · `$4,900` / `$9,500` `64-GPU` · `$24,500+` `256+ GPU` | [cruxia.ai/pricing/?ease=3](https://cruxia.ai/pricing/?ease=3) |
+| **01 · 45s Free** | `0` login, `0` key | `1 GPU` forever (`$0`) · `.edu` `16-GPU` 90d key (`$0`) | [cruxia.ai/pricing/?ease=0](https://cruxia.ai/pricing/?ease=0) |
+| **02 · 60s Key** | `1` token, `0` sockets | `8 GPUs` (`$49` / 14d or `$195` / 90d) · `32 GPUs` (`$950` / 90d) | [cruxia.ai/pricing/?ease=1](https://cruxia.ai/pricing/?ease=1) |
+| **03 · 0-Code** | `0` repo changes | `$250` isolated 24h synthetic operator check · `$295` 3D/Metal pack | [cruxia.ai/pricing/?ease=2](https://cruxia.ai/pricing/?ease=2) |
+| **04 · Airgap VPC** | K8s Secret + SBOM | `64+ GPUs` (`Custom` via `mars@cruxia.ai`) · `$495` Cloud `128-GPU` cert | [cruxia.ai/pricing/?ease=3](https://cruxia.ai/pricing/?ease=3) |
 
 Machine-readable CycloneDX 1.5 SBOM: [`cruxia-runtime-0.2.1.sbom.cdx.json`](https://cruxia.ai/downloads/cruxia-runtime-0.2.1.sbom.cdx.json) · COTS Terms: [`CRUXIA_SELF_SERVE_COTS_TERMS.md`](https://cruxia.ai/downloads/CRUXIA_SELF_SERVE_COTS_TERMS.md).
 
