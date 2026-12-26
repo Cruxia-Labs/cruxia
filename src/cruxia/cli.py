@@ -30,6 +30,12 @@ from .firewall import (
 )
 from .receipts import format_receipt_json, verify_crux_receipt, write_coverage_receipt
 from .synthesizer import EnterpriseSynthesisUnavailableError
+from .tiers import (
+    PRICING_URL,
+    activate_offline_fleet_token,
+    format_ease_ladder_table,
+    get_ease_catalog_dict,
+)
 
 os.environ.setdefault("CRUXIA_NO_TELEMETRY", CRUXIA_NO_TELEMETRY)
 
@@ -214,6 +220,20 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p_lic.add_argument("--silicon", default=None, help="Optional target silicon contract to verify authorization")
 
+    p_tiers = sub.add_parser(
+        "tiers",
+        help="Display the 4-level integration ease catalog, self-serve cluster pass tiers, and SBOM links (0 network calls)",
+    )
+    p_tiers.add_argument("--json", dest="as_json", action="store_true", default=False, help="Emit machine-readable JSON")
+    p_tiers.add_argument("--ease", type=int, choices=[0, 1, 2, 3], default=None, help="Filter by integration ease level (0..3)")
+
+    p_act = sub.add_parser(
+        "activate",
+        help="Verify an offline Ed25519 crxlic2_... token and store it at ~/.cruxia/fleet.crux-license.json (0 network calls)",
+    )
+    p_act.add_argument("token", help="Offline `crxlic2_...` token string or path to `.crux-license.json` file")
+    p_act.add_argument("--dest", default=None, help="Optional custom destination path (default: ~/.cruxia/fleet.crux-license.json)")
+
     return parser
 
 
@@ -259,13 +279,39 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
 
+    if args.command == "tiers":
+        if args.as_json:
+            sys.stdout.write(json.dumps(get_ease_catalog_dict(ease_filter=args.ease), indent=2, sort_keys=True) + "\n")
+        else:
+            sys.stdout.write(format_ease_ladder_table(ease_filter=args.ease))
+        return 0
+
+    if args.command == "activate":
+        dest_p = Path(args.dest) if args.dest else None
+        try:
+            res = activate_offline_fleet_token(str(args.token), dest_path=dest_p)
+        except Exception as exc:
+            err_doc = {"ok": False, "error": scrub_secrets(sanitize_workspace_paths(str(exc)))}
+            sys.stderr.write(f"[CRUXIA ACTIVATE FAILED] {err_doc['error']}\n")
+            sys.stdout.write(json.dumps(err_doc, indent=2, sort_keys=True) + "\n")
+            return 1
+        out_clean = dict(res)
+        if "saved_license_file" in out_clean and dest_p is None:
+            out_clean["saved_license_file"] = "~/.cruxia/fleet.crux-license.json"
+        sys.stdout.write(json.dumps(out_clean, indent=2, sort_keys=True) + "\n")
+        if not res.get("ok"):
+            sys.stderr.write(f"[CRUXIA ACTIVATE FAILED] {res.get('error')}\n")
+            return 1
+        return 0
+
     if args.command == "license-status":
         try:
             import cruxia_runtime as _rt
         except ImportError:
             doc = {
-                "install_hint": "pip install cruxia-runtime",
+                "install_hint": 'pip install "cruxia[runtime]==0.2.1"',
                 "ok": True,
+                "pricing_url": PRICING_URL,
                 "runtime_installed": False,
                 "telemetry_policy": "CRUXIA_NO_TELEMETRY=1",
                 "tier": "OPEN_QUALIFIER_ONLY",
@@ -273,11 +319,13 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(json.dumps(doc, indent=2, sort_keys=True) + "\n")
             return 0
         st = _rt.inspect_license_and_topology(silicon_target=args.silicon)
+        st["pricing_url"] = PRICING_URL
         st["runtime_installed"] = True
         st["runtime_version"] = getattr(_rt, "__version__", "unknown")
         sys.stdout.write(json.dumps(st, indent=2, sort_keys=True) + "\n")
         if not st.get("ok"):
             sys.stderr.write(f"[CRUXIA FLEET LICENSE REQUIRED] {st.get('error')}\n")
+            sys.stderr.write(format_ease_ladder_table())
             return 4
         return 0
 

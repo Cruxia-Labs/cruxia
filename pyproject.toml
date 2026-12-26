@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cruxia"
-version = "0.2.0"
+version = "0.2.1"
 description = "Verified Multi-Silicon 12-Gate PyTorch Qualifier & Runtime Loader (FP64 differential oracle, Ed25519 receipts, CRUXIA_NO_TELEMETRY=1)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -43,11 +43,12 @@ dependencies = [
 
 [project.optional-dependencies]
 runtime = [
-  "cruxia-runtime>=0.2.0",
+  "cruxia-runtime>=0.2.1",
 ]
 
 [project.urls]
 Homepage = "https://cruxia.ai/"
+Pricing = "https://cruxia.ai/pricing/"
 Repository = "https://github.com/Cruxia-Labs/cruxia"
 Verification = "https://cruxia.ai/verify/"
 Visual = "https://cruxia.ai/visual/"

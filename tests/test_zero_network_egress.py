@@ -107,14 +107,14 @@ def _run_cli_captured(argv: list[str]) -> tuple[int, str, str]:
     return rc, out_buf.getvalue(), err_buf.getvalue()
 
 
-def test_version_0_2_0_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
-    assert cruxia.__version__ == "0.2.0"
+def test_version_0_2_1_and_immutable_no_telemetry_default(tmp_path: Path) -> None:
+    assert cruxia.__version__ == "0.2.1"
     assert cruxia.CRUXIA_NO_TELEMETRY == "1"
     assert os.environ.get("CRUXIA_NO_TELEMETRY") == "1"
 
     rc_v, out_v, _ = _run_cli_captured(["--version"])
     assert rc_v == 0
-    assert "cruxia 0.2.0" in out_v
+    assert "cruxia 0.2.1" in out_v
 
     for subcmd in ("qualify", "gate", "compile", "downcast", "compile-shader", "arbitrage-bench", "subbyte-bench"):
         rc_t, _, err_t = _run_cli_captured([subcmd, "--telemetry"])
@@ -479,3 +479,30 @@ def test_ed25519_pure_python_fallback_and_tamper_rejection(tmp_path: Path, monke
     p5 = tmp_path / "t5_unsigned.crux.json"
     p5.write_text(json.dumps(t5), encoding="utf-8")
     assert _run_cli_captured(["verify-receipt", str(p5)])[0] == 1
+
+
+def test_offline_ease_tiers_and_token_activation_zero_egress(tmp_path: Path, monkeypatch: Any) -> None:
+    import socket
+
+    def _deny_socket(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("NETWORK_EGRESS_FORBIDDEN_IN_TIERS_AND_ACTIVATE")
+
+    monkeypatch.setattr(socket, "socket", _deny_socket)
+    monkeypatch.setattr(socket, "create_connection", _deny_socket)
+
+    rc_t, out_t, err_t = _run_cli_captured(["tiers"])
+    assert rc_t == 0, err_t
+    assert "Level 0" in out_t and "Level 2" in out_t and "CRUXIA_NO_TELEMETRY=1" in out_t
+
+    rc_tj, out_tj, err_tj = _run_cli_captured(["tiers", "--json", "--ease", "1"])
+    assert rc_tj == 0, err_tj
+    cat = json.loads(out_tj)
+    assert cat["outbound_network_sockets"] == 0
+    assert len(cat["ease_levels"]) == 1 and cat["ease_levels"][0]["level"] == 1
+
+    # Tampered / invalid `crxlic2_` token fails closed offline (`rc == 1`)
+    dest_lic = tmp_path / "fleet.crux-license.json"
+    rc_bad, _, err_bad = _run_cli_captured(["activate", "crxlic2_eyJzY2hlbWEiOiJiYWQifQ", "--dest", str(dest_lic)])
+    assert rc_bad == 1
+    assert "CRUXIA ACTIVATE FAILED" in err_bad
+    assert not dest_lic.exists()
